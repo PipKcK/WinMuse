@@ -144,9 +144,12 @@ clicks, and a choice of output device.
 
 ### Make it yours
 
-Light, dark, follow Windows, or **OLED true black**. The accent comes from Windows, a color you pick, or the album
-art. The background can be the album "aurora", a three-color gradient, or your own image, blurred in one of four
-styles (smooth Gaussian, an out-of-focus lens, frosted glass or motion streaks) and dimmed to taste.
+**Themes** set the whole look in one click: Light, Dark and **OLED true black**, plus twelve photo themes (Tokyo, New York,
+Hong Kong, Paris, London, Venice, Aurora, Milky Way, Forest, Ocean, Desert and Cherry Blossom), half light and half dark.
+Tweak anything and save it as your own theme, with credit for its photo, and share it as a `.musictheme` file. Pick
+which themes appear in Home's Themes panel. Underneath, the accent comes from Windows, a color you pick, or the album
+art; the background can be the album "aurora", a three-color gradient, or your own image, blurred in one of four styles
+(smooth Gaussian, an out-of-focus lens, frosted glass or motion streaks) and dimmed to taste.
 Choose the card style for Home and the highlight for the playing song. A compact, always-on-top **mini player** is one
 click (or <kbd>Ctrl</kbd>+<kbd>M</kbd>) away, and the layout adapts down to narrow windows.
 
@@ -174,7 +177,7 @@ click (or <kbd>Ctrl</kbd>+<kbd>M</kbd>) away, and the layout adapts down to narr
 | **Lyrics** | Synced lyrics from LRCLIB, kept in the app's data folder (an `.lrc` you already have next to a song is read too). Click a line to seek, adjust timing per song, or add your own. |
 | **Files** | **Remove from library** hides a song but keeps the file (restore it in Settings). **Delete file** (opt-in: Settings → Your music files) sends the song to the Recycle Bin. |
 | **Windows** | Media keys and the media overlay, taskbar thumbnail buttons, mini player, a single running instance ("Open with" sends files to the open window), and Start menu, Settings → Apps and "Open with" registration by the setup files or the build tool. |
-| **Appearance** | Light, dark, system or OLED theme on Mica Alt; accent from Windows, a custom color or the album; album aurora, gradient or wallpaper background; card styles; playing-song highlight; visualizer styles. |
+| **Appearance** | Themes (Light, Dark, OLED, twelve photo themes, your own; shareable) on Mica Alt; accent from Windows, a custom color or the album; album aurora, gradient or wallpaper background; card styles; playing-song highlight; visualizer styles. |
 
 ### Keyboard shortcuts
 
@@ -221,6 +224,8 @@ src/WinMuse/bin/x64/Release/net10.0-windows10.0.22621.0/win-x64/WinMuse.exe
 Or open `WinMuse.sln` and press <kbd>F5</kbd> with the **x64** (or **ARM64**) platform selected.
 
 - The first build downloads the LGPL FFmpeg 8.1 shared libraries for your CPU into `external/` (`tools/Get-FFmpeg.ps1`).
+  It also downloads the song downloader, [mdown](https://github.com/PipKcK/mdown) (about 150–200 MB), from its pinned release
+  (`tools/Get-Mdown.ps1`, checked against its SHA-256).
   Only `avcodec`, `avformat`, `avutil` and `swresample` ship with the app.
 - The app is unpackaged: no MSIX and no separate Windows App Runtime install. A plain `dotnet build` uses the
   .NET 10 runtime installed with the SDK. To run it on a PC without .NET, use a self-contained build (next section).
@@ -279,7 +284,8 @@ The name and logo choice are written to `src/WinMuse/Assets/Branding.json`. The 
 ### Optional API keys
 
 Everything works without keys. These free keys add more (Settings → API keys, also offered on first launch). Each one
-has step-by-step instructions in the app and is checked as soon as you paste it.
+has step-by-step instructions in the app and is checked as soon as you paste it. Keys are saved encrypted for your Windows
+account, so a copied settings file doesn't reveal them (and another PC needs them pasted again).
 
 | Key | What it adds |
 |---|---|
@@ -342,8 +348,9 @@ src/WinMuse.Core/
   Services/Audio/   FFmpegDecoder, PlaybackPipeline, Equalizer, SpectrumAnalyzer, AudioEngine (WASAPI)
   Services/         Library (SQLite + scanner + watcher), Tags, Artwork, Playback (queue), Settings,
                     OnlineMetadata (+ .MusicSources, .ArtistImages), MetadataEdit (identify, edit), Lyrics,
-                    Fingerprint, AutoFix, Favorites, ContinueListening, IUiDispatcher, INotifier
-  ViewModels/       Home, Now Playing, Settings
+                    Fingerprint, AutoFix, Favorites, ContinueListening, ThemeLibrary (+ BuiltInThemes), Download,
+                    IUiDispatcher, INotifier
+  ViewModels/       Home, Now Playing, Settings, Themes
   Models/, Helpers/ Tracks, albums, playlists, settings; formatting, LRC parsing, image blur
 src/WinMuse/
   Services/         Svc (builds the services), Theme, Smtc (media overlay), Taskbar, Notifier, Selection
@@ -382,8 +389,9 @@ New logic belongs in WinMuse.Core with a test; pages should only lay things out 
 
 ## Notes
 
-- **Download page (optional):** a page for running a separate downloader tool (`mdown.exe`, not included). Without the
-  tool the page simply says it isn't installed.
+- **Download page:** paste a link and the song is saved straight into one of your library folders, then its details,
+  cover and lyrics are fetched. It uses [mdown](https://github.com/PipKcK/mdown), included with the app, and a secret
+  (cookies) file you add once. Settings → Debug → Update download tool updates the yt-dlp inside it.
 
 ## Credits
 
@@ -405,6 +413,15 @@ License → Third-party notices**).
 | [.NET Community Toolkit](https://github.com/CommunityToolkit/dotnet) | App structure (MVVM) | MIT |
 | [.NET](https://github.com/dotnet/runtime) | The runtime, included in the setup files | MIT |
 | [WiX Toolset](https://wixtoolset.org) 5 | Building the .msi setup | MS-RL |
+
+**Download tool.** The Download page runs [mdown](https://github.com/PipKcK/mdown), which brings
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) (The Unlicense), [FFmpeg and ffprobe](https://github.com/yt-dlp/FFmpeg-Builds)
+(GPL-3.0 build) and [Deno](https://deno.com) (MIT).
+
+**Theme photos** are from [Unsplash](https://unsplash.com), under the [Unsplash License](https://unsplash.com/license), by
+Jezael Melgoza (Tokyo), Mike Chavarri (New York), Natalya Letunova (Hong Kong), Chris Karidis (Paris), Benjamin Davies
+(London), Rebe Adelaida (Venice), Vincent Guth (Aurora), Dns Dgn (Milky Way), Sebastian Unrau (Forest), dharmendra sahu
+(Ocean), Keith Hardy (Desert) and Mark Tegethoff (Cherry Blossom). Each theme links to its photo in the app.
 
 **Online services.** Song details, covers, artist photos and lyrics come from [MusicBrainz](https://musicbrainz.org),
 [Cover Art Archive](https://coverartarchive.org), [AcoustID](https://acoustid.org), [LRCLIB](https://lrclib.net),

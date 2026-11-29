@@ -77,8 +77,50 @@ Windows Community Toolkit 8.2 (Settings controls)
   https://github.com/CommunityToolkit/dotnet
 ==============================================================================
 
+DOWNLOAD TOOL
+The Download page runs mdown (Tools\mdown.exe), a separate program that carries the tools below inside it and
+unpacks them to %LOCALAPPDATA%\mdown when it first runs.
 ==============================================================================
-MIT License (FFmpeg.AutoGen, NAudio, Microsoft.Data.Sqlite, .NET runtime, Windows Community Toolkit, .NET Community Toolkit; copyright lines above)
+mdown 1.0.0
+  https://github.com/PipKcK/mdown (source code and build scripts)
+==============================================================================
+yt-dlp
+  License: The Unlicense (public domain dedication; text below)
+  https://github.com/yt-dlp/yt-dlp
+==============================================================================
+FFmpeg and ffprobe (GPL build)
+  Copyright (c) the FFmpeg developers
+  License: GPL-3.0-or-later (the same license as this app; full text in LICENSE)
+  https://ffmpeg.org
+  Built by https://github.com/yt-dlp/FFmpeg-Builds. Source code: https://github.com/FFmpeg/FFmpeg and the build
+  scripts at https://github.com/yt-dlp/FFmpeg-Builds, which list the libraries each build includes.
+==============================================================================
+Deno
+  Copyright (c) the Deno authors
+  License: MIT (text below)
+  https://deno.com
+==============================================================================
+
+THEME PHOTOS
+The twelve built-in themes use photos from Unsplash (https://unsplash.com), under the Unsplash License
+(https://unsplash.com/license): free to use, copy, modify and distribute; credit isn't required but is given here.
+==============================================================================
+  Tokyo           photo by Jezael Melgoza, https://unsplash.com/photos/cars-in-neon-shibuya-intersection-alY6_OpdwRQ
+  New York        photo by Mike Chavarri, https://unsplash.com/photos/new-york-city-skyline-from-hoboken-kZokA2VTKn4
+  Hong Kong       photo by Natalya Letunova, https://unsplash.com/photos/illuminated-skyline-and-harbor-in-hong-kong-lZXyGjsRnP0
+  Paris           photo by Chris Karidis, https://unsplash.com/photos/eiffel-tower-paris-france-nnzkZNYWHaU
+  London          photo by Benjamin Davies, https://unsplash.com/photos/aerial-photography-of-london-skyline-during-daytime-Oja2ty_9ZLM
+  Venice          photo by Rebe Adelaida, https://unsplash.com/photos/gondolas-on-grand-canal-in-venice-zunQwMy5B6M
+  Aurora          photo by Vincent Guth, https://unsplash.com/photos/silhouette-of-trees-near-aurora-borealis-at-night-62V7ntlKgL8
+  Milky Way       photo by Dns Dgn, https://unsplash.com/photos/milky-way-on-mountains-9wH624ALFQA
+  Forest          photo by Sebastian Unrau, https://unsplash.com/photos/trees-on-forest-with-sun-rays-sp-p7uuT0tw
+  Ocean           photo by dharmendra sahu, https://unsplash.com/photos/ocean-surrounded-by-island-under-blue-sky-Ia2Kjtrx8y4
+  Desert          photo by Keith Hardy, https://unsplash.com/photos/desert-under-clear-blue-sky-during-daytime-PP8Escz15d8
+  Cherry Blossom  photo by Mark Tegethoff, https://unsplash.com/photos/body-of-water-beside-cherry-blossom-trees-NMLv5HQZnK4
+==============================================================================
+
+==============================================================================
+MIT License (FFmpeg.AutoGen, NAudio, Microsoft.Data.Sqlite, .NET runtime, Windows Community Toolkit, .NET Community Toolkit, Deno; copyright lines above)
 ==============================================================================
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
@@ -1073,3 +1115,24 @@ This limitation applies to (a) anything related to the software, services, conte
 
 It also applies even if Microsoft knew or should have known about the possibility of the damages. The above limitation or exclusion may not apply to you because your state, province, or country may not allow the exclusion or limitation of incidental, consequential, or other damages.
 
+
+==============================================================================
+The Unlicense (yt-dlp)
+==============================================================================
+
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form
+or as a compiled binary, for any purpose, commercial or non-commercial, and by any means.
+
+In jurisdictions that recognize copyright laws, the author or authors of this software dedicate any and all copyright
+interest in the software to the public domain. We make this dedication for the benefit of the public at large and to
+the detriment of our heirs and successors. We intend this dedication to be an overt act of relinquishment in
+perpetuity of all present and future rights to this software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+For more information, please refer to <https://unlicense.org>
