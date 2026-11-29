@@ -187,7 +187,7 @@ public sealed partial class LibraryService
         .GroupBy(t => t.AlbumKey)
         .Select(g =>
         {
-            var ordered = g.OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber).ThenBy(t => t.DisplayTitle).ToList();
+            var ordered = g.OrderBy(t => t.DiscOrder).ThenBy(t => t.TrackNumber).ThenBy(t => t.DisplayTitle).ToList();
             var first = ordered[0];
             return new Album
             {
@@ -231,7 +231,7 @@ public sealed partial class LibraryService
                 Name = kv.Key,
                 ImagePath = GetArtistImage(kv.Key),
                 FavoriteCheck = _settings.Current.IsFavoriteArtist,
-                Tracks = kv.Value.OrderBy(t => t.DisplayAlbum).ThenBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber).ToList(),
+                Tracks = kv.Value.OrderBy(t => t.DisplayAlbum).ThenBy(t => t.DiscOrder).ThenBy(t => t.TrackNumber).ToList(),
                 ChangedUtc = Math.Max(_settings.Current.ArtistActivity.GetValueOrDefault(kv.Key.ToLowerInvariant()), kv.Value.Max(t => t.AddedUtc)),
                 Albums = (albums.GetValueOrDefault(kv.Key) ?? new List<Album>())
                     .OrderByDescending(a => ArtistCredit.Contains(a.Artist, kv.Key)).ThenByDescending(a => a.Year).ToList(),

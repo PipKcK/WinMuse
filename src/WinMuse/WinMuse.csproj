@@ -28,7 +28,7 @@
     <AssemblyTitle>Music Player</AssemblyTitle>
     <Description>Music Player</Description>
     <Company>WinMuse</Company>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

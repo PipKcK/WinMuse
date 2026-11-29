@@ -242,7 +242,7 @@ public sealed partial class TrackList : UserControl
     {
         IOrderedEnumerable<Track> q = field switch
         {
-            "Album" => list.OrderBy(t => t.DisplayAlbum, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber),
+            "Album" => list.OrderBy(t => t.DisplayAlbum, StringComparer.CurrentCultureIgnoreCase).ThenBy(t => t.DiscOrder).ThenBy(t => t.TrackNumber),
             "Year" => list.OrderBy(t => t.Year).ThenBy(t => t.DisplayAlbum),
             "Duration" => list.OrderBy(t => t.DurationMs),
             "Artist" => list.OrderBy(t => t.DisplayArtist, StringComparer.CurrentCultureIgnoreCase),

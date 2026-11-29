@@ -41,9 +41,48 @@ public class DownloadServiceTests
     public async Task Run_RejectsMissingOrInvalidLinks(string url, string code)
     {
         var app = WithFolders("A");
-        var result = await app.Download.RunAsync(url, app.Settings.Current.MusicFolders[0], null, CancellationToken.None);
+        var result = await app.Download.RunAsync(url, app.Settings.Current.MusicFolders[0], playlist: false, null, CancellationToken.None);
         Assert.False(result.Success);
         Assert.Equal(code, result.Code);
+    }
+
+    [Theory]
+    [InlineData("https://www.youtube.com/watch?v=abc&list=PL123&index=2", true)]
+    [InlineData("https://www.youtube.com/playlist?list=PL123", true)]
+    [InlineData("https://www.youtube.com/watch?v=abc", false)]
+    [InlineData("https://www.youtube.com/watch?v=abc&list=", false)]
+    [InlineData("https://example.com/songs?playlist=1", false)]
+    [InlineData("not a link&list=PL123", false)]
+    public void IsPlaylistLink_LooksForTheListParameter(string url, bool expected) =>
+        Assert.Equal(expected, WinMuse.Services.DownloadService.IsPlaylistLink(url));
+
+    [Fact]
+    public void DownloadArguments_PutPlaylistBeforeTheLink()
+    {
+        var single = WinMuse.Services.DownloadService.DownloadArguments(@"D:\Music", "https://x.test/a", playlist: false);
+        var whole = WinMuse.Services.DownloadService.DownloadArguments(@"D:\Music", "https://x.test/a", playlist: true);
+        Assert.Equal(new[] { "-o", @"D:\Music", "--secret", WinMuse.Services.DownloadService.SecretPath, "https://x.test/a" }, single);
+        Assert.Equal(new[] { "-o", @"D:\Music", "--secret", WinMuse.Services.DownloadService.SecretPath, "--playlist", "https://x.test/a" }, whole);
+    }
+
+    [Fact]
+    public void SecretAdded_StaysPut_WhenTheDownloaderRewritesTheFile()
+    {
+        var app = WithFolders("A");
+        var source = Path.Combine(app.Folder, "cookies.txt");
+        File.WriteAllText(source, "# Netscape HTTP Cookie File");
+        try
+        {
+            app.Download.SetSecret(source);
+            var added = app.Download.SecretAdded;
+            Assert.NotNull(added);
+
+            // yt-dlp saves refreshed cookies into the file after a download.
+            File.AppendAllText(WinMuse.Services.DownloadService.SecretPath, "\n.example.com\tTRUE\t/\tTRUE\t0\tid\t1");
+            File.SetLastWriteTime(WinMuse.Services.DownloadService.SecretPath, DateTime.Now.AddHours(1));
+            Assert.Equal(added, app.Download.SecretAdded);
+        }
+        finally { app.Download.RemoveSecret(); }
     }
 
     [Fact]
@@ -51,7 +90,7 @@ public class DownloadServiceTests
     {
         // The test run has no Tools\mdown.exe next to it.
         var app = WithFolders("A");
-        var result = await app.Download.RunAsync("https://example.com/song", app.Settings.Current.MusicFolders[0], null, CancellationToken.None);
+        var result = await app.Download.RunAsync("https://example.com/song", app.Settings.Current.MusicFolders[0], playlist: false, null, CancellationToken.None);
         Assert.Equal("MDOWN_NOT_FOUND", result.Code);
     }
 }

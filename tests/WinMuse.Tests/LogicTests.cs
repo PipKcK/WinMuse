@@ -60,6 +60,15 @@ public class TrackArtistTests
         var t = new Track { Path = @"C:\m\Some Song.mp3" };
         Assert.Equal("Some Song", t.DisplayTitle);
     }
+
+    [Fact] public void DiscOrder_SongsWithoutADiscNumberSortWithDiscOne()
+    {
+        // Seen in an album where the online check had written disc 1 into some songs only: track 1 came after 2 and 3.
+        var songs = new (int Disc, int No)[] { (1, 1), (0, 2), (0, 3), (1, 4), (2, 1) }
+            .Select(s => new Track { Title = $"{s.Disc}-{s.No}", DiscNumber = s.Disc, TrackNumber = s.No, Path = @"C:\x\a.mp3" });
+        var order = songs.OrderBy(t => t.DiscOrder).ThenBy(t => t.TrackNumber).Select(t => t.Title);
+        Assert.Equal(new[] { "1-1", "0-2", "0-3", "1-4", "2-1" }, order);
+    }
 }
 
 /// <summary>Song identification helpers: cleaning names, comparing, scoring candidates.</summary>

@@ -83,6 +83,7 @@ unpacks them to %LOCALAPPDATA%\mdown when it first runs.
 ==============================================================================
 mdown 1.0.0
   https://github.com/PipKcK/mdown (source code and build scripts)
+  License: The Unlicense (public domain dedication; text below)
 ==============================================================================
 yt-dlp
   License: The Unlicense (public domain dedication; text below)
@@ -1117,7 +1118,7 @@ It also applies even if Microsoft knew or should have known about the possibilit
 
 
 ==============================================================================
-The Unlicense (yt-dlp)
+The Unlicense (mdown, yt-dlp)
 ==============================================================================
 
 This is free and unencumbered software released into the public domain.

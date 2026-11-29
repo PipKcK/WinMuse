@@ -17,6 +17,8 @@ public sealed class Track : ObservableObject
     public int TrackNumber { get; set; }
     public int TrackCount { get; set; }
     public int DiscNumber { get; set; }
+    /// <summary>The disc a song is sorted on: one without a disc number (0) belongs with disc 1.</summary>
+    public int DiscOrder => DiscNumber > 0 ? DiscNumber : 1;
     public string? Composer { get; set; }
     public string? Comment { get; set; }
     public string? Lyrics { get; set; }

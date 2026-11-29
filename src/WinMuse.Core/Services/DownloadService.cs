@@ -16,7 +16,7 @@ public sealed record DownloadResult(bool Success, string Code, string Message, L
 
 /// <summary>
 /// Downloads songs into the library with mdown (github.com/PipKcK/mdown), which ships with the app as Tools\mdown.exe
-/// and brings its own yt-dlp, FFmpeg and Deno: <c>mdown -o &lt;library folder&gt; --secret &lt;secret file&gt; &lt;url&gt;</c>.
+/// and brings its own yt-dlp, FFmpeg and Deno: <c>mdown -o &lt;library folder&gt; --secret &lt;secret file&gt; [--playlist] &lt;url&gt;</c>.
 /// Songs only go into a library folder, so they join the library at once; the audio files that appear there are then
 /// checked online. The secret file (a cookies file) is the user's own and is kept in the app's data folder.
 /// </summary>
@@ -39,13 +39,17 @@ public sealed class DownloadService
 
     public static string SecretPath => Path.Combine(AppPaths.DataDir, "download-secret.txt");
     public bool HasSecret => File.Exists(SecretPath);
-    public DateTime? SecretUpdated => HasSecret ? File.GetLastWriteTime(SecretPath) : null;
+    /// <summary>
+    /// When the secret file was added. Its creation time, because yt-dlp writes refreshed cookies back into the file
+    /// on every download, which moves its last-write time.
+    /// </summary>
+    public DateTime? SecretAdded => HasSecret ? File.GetCreationTime(SecretPath) : null;
 
     /// <summary>Copies the user's secret file into the app's data folder; it replaces the previous one.</summary>
     public void SetSecret(string sourceFile)
     {
         File.Copy(sourceFile, SecretPath, overwrite: true);
-        File.SetLastWriteTime(SecretPath, DateTime.Now);
+        File.SetCreationTime(SecretPath, DateTime.Now);
     }
 
     public void RemoveSecret()
@@ -70,10 +74,24 @@ public sealed class DownloadService
     /// <summary>The link as it can be passed to the downloader (http or https only), or null.</summary>
     public static string? CleanUrl(string text) => WebLink.Clean(text);
 
+    /// <summary>The link points into a playlist: its address has a <c>list</c> parameter (YouTube's <c>&amp;list=…</c>).</summary>
+    public static bool IsPlaylistLink(string text) =>
+        CleanUrl(text) is { } link && Uri.TryCreate(link, UriKind.Absolute, out var uri)
+        && uri.Query.TrimStart('?').Split('&').Any(p => p.StartsWith("list=", StringComparison.OrdinalIgnoreCase) && p.Length > "list=".Length);
+
+    /// <summary>mdown's arguments: save into <paramref name="folder"/> with the secret file; <c>--playlist</c> downloads the whole playlist.</summary>
+    public static IReadOnlyList<string> DownloadArguments(string folder, string link, bool playlist) =>
+        playlist
+            ? new[] { "-o", folder, "--secret", SecretPath, "--playlist", link }
+            : new[] { "-o", folder, "--secret", SecretPath, link };
+
     // ---------------- Running mdown ----------------
 
-    /// <summary>Downloads <paramref name="url"/> into <paramref name="folder"/> (a library folder). Lines mdown prints go to <paramref name="progress"/>.</summary>
-    public async Task<DownloadResult> RunAsync(string url, string folder, IProgress<string>? progress, CancellationToken ct)
+    /// <summary>
+    /// Downloads <paramref name="url"/> into <paramref name="folder"/> (a library folder): the one song, or with
+    /// <paramref name="playlist"/> the whole playlist it is in. Lines mdown prints go to <paramref name="progress"/>.
+    /// </summary>
+    public async Task<DownloadResult> RunAsync(string url, string folder, bool playlist, IProgress<string>? progress, CancellationToken ct)
     {
         if (url.Trim().Length == 0) return DownloadResult.Fail("NO_URL", "Paste the link of the song to download.");
         if (CleanUrl(url) is not { } link) return DownloadResult.Fail("INVALID_URL", "The link isn't a web address. Paste a link that starts with https://.");
@@ -84,7 +102,7 @@ public sealed class DownloadService
         if (!Directory.Exists(folder)) return DownloadResult.Fail("FOLDER_UNAVAILABLE", $"The folder {folder} can't be found. Check that its drive is connected.");
 
         var before = Snapshot(folder);
-        var run = await RunToolAsync(new[] { "-o", folder, "--secret", SecretPath, link }, progress, ct);
+        var run = await RunToolAsync(DownloadArguments(folder, link, playlist), progress, ct);
         if (run.StartError is { } startError) return DownloadResult.Fail("MDOWN_START_FAILED", $"The download tool couldn't be started. {startError}");
         var files = NewFiles(before, Snapshot(folder));
         AppPaths.Log($"mdown exited with {run.ExitCode} for {link}; {files.Count} new file(s)");

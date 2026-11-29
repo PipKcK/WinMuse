@@ -44,7 +44,7 @@ public static class AlbumAgreement
         if (count < 2 || count * 2 <= members.Count) return null;
 
         // Songs in track order, so ties (genre, spelling) go the same way every time.
-        var ordered = members.OrderBy(m => m.Song.DiscNumber).ThenBy(m => m.Song.TrackNumber == 0 ? int.MaxValue : m.Song.TrackNumber).ToList();
+        var ordered = members.OrderBy(m => m.Song.DiscOrder).ThenBy(m => m.Song.TrackNumber == 0 ? int.MaxValue : m.Song.TrackNumber).ToList();
         var songs = new List<Track>();
         var releases = new Dictionary<Track, MetadataCandidate>();
         var rest = new List<AlbumMember>();

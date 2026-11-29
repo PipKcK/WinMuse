@@ -64,7 +64,7 @@ public sealed partial class DownloadPage : Page
             : "Missing from this copy of the app. Reinstall the app to restore it.";
         SetBadge(ToolBadge, ToolBadgeIcon, ToolBadgeText, DownloadService.HasTool);
 
-        var secret = Svc.Download.SecretUpdated;
+        var secret = Svc.Download.SecretAdded;
         SecretText.Text = secret is { } d
             ? $"Added {d:d MMM yyyy, HH:mm}. Used for every download."
             : "Choose the secret file you were given.";
@@ -104,6 +104,7 @@ public sealed partial class DownloadPage : Page
             : !DownloadService.HasTool ? "The download tool is missing from this copy of the app. Reinstall the app to restore it."
             : !Svc.Download.HasSecret ? "Add your secret file under Setup to start downloading."
             : text.Length > 0 && !valid ? "This isn't a web link. Paste a link that starts with https://."
+            : DownloadService.IsPlaylistLink(text) ? "This link is part of a playlist. You'll choose whether to download the whole playlist or just this song."
             : "Downloaded songs join your library, and their details, album art and lyrics are fetched automatically.";
     }
 
@@ -145,9 +146,15 @@ public sealed partial class DownloadPage : Page
         if (!DownloadButton.IsEnabled) return;
         var url = UrlBox.Text.Trim();
         if (FolderBox.SelectedItem is not string folder) return;
+        bool playlist = false;
+        if (DownloadService.IsPlaylistLink(url))
+        {
+            if (await AskPlaylistAsync() is not { } whole) return;
+            playlist = whole;
+        }
         HideError();
 
-        var entry = new DownloadEntry { Url = url };
+        var entry = new DownloadEntry { Url = url, Status = playlist ? "Downloading the playlist…" : "Downloading…" };
         s_history.Insert(0, entry);
         HistoryHeader.Visibility = Visibility.Visible;
 
@@ -157,7 +164,7 @@ public sealed partial class DownloadPage : Page
         try
         {
             var progress = new Progress<string>(line => ProgressText.Text = line);
-            var result = await Svc.Download.RunAsync(url, folder, progress, _cts.Token);
+            var result = await Svc.Download.RunAsync(url, folder, playlist, progress, _cts.Token);
             if (!result.Success)
             {
                 Mark(entry, "", "SystemFillColorCriticalBrush", "Failed · " + FirstLine(result.Message));
@@ -191,6 +198,34 @@ public sealed partial class DownloadPage : Page
             _cts = null;
             RefreshButton();
         }
+    }
+
+    /// <summary>The link is in a playlist: true downloads the whole playlist, false just the song, null cancels.</summary>
+    private static async Task<bool?> AskPlaylistAsync()
+    {
+        var dlg = new ContentDialog
+        {
+            Title = "Download the whole playlist?",
+            Content = new TextBlock
+            {
+                Text = "This link is part of a playlist. You can download every song in it, or just this one.",
+                TextWrapping = TextWrapping.Wrap,
+                Width = 420,
+            },
+            PrimaryButtonText = "Whole playlist",
+            SecondaryButtonText = "Just this song",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = App.MainWindow.Content.XamlRoot,
+            RequestedTheme = ((FrameworkElement)App.MainWindow.Content).ActualTheme,
+        };
+        DialogChrome.AddCloseButton(dlg);
+        return await dlg.ShowAsync() switch
+        {
+            ContentDialogResult.Primary => true,
+            ContentDialogResult.Secondary => false,
+            _ => null,
+        };
     }
 
     private void OnCancel(object sender, RoutedEventArgs e) => _cts?.Cancel();

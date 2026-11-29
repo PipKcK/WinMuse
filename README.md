@@ -414,7 +414,7 @@ License → Third-party notices**).
 | [.NET](https://github.com/dotnet/runtime) | The runtime, included in the setup files | MIT |
 | [WiX Toolset](https://wixtoolset.org) 5 | Building the .msi setup | MS-RL |
 
-**Download tool.** The Download page runs [mdown](https://github.com/PipKcK/mdown), which brings
+**Download tool.** The Download page runs [mdown](https://github.com/PipKcK/mdown) (The Unlicense), which brings
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) (The Unlicense), [FFmpeg and ffprobe](https://github.com/yt-dlp/FFmpeg-Builds)
 (GPL-3.0 build) and [Deno](https://deno.com) (MIT).
 

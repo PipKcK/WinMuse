@@ -84,7 +84,7 @@ public sealed class SmartPlaylistDefinition
         q = SortBy switch
         {
             "Title" => q.OrderBy(t => t.DisplayTitle),
-            "Artist" => q.OrderBy(t => t.DisplayArtist).ThenBy(t => t.DisplayAlbum).ThenBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber),
+            "Artist" => q.OrderBy(t => t.DisplayArtist).ThenBy(t => t.DisplayAlbum).ThenBy(t => t.DiscOrder).ThenBy(t => t.TrackNumber),
             "Most played" => q.OrderByDescending(t => t.PlayCount),
             "Recently added" => q.OrderByDescending(t => t.AddedUtc),
             "Recently played" => q.OrderByDescending(t => t.LastPlayedUtc),
