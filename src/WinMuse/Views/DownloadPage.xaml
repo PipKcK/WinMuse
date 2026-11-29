@@ -70,20 +70,19 @@
                         </Button>
                     </Grid>
 
-                    <!-- Where it goes, and what happens next. -->
+                    <!-- Where it goes: one of the library's folders, so downloads join the library at once. -->
                     <Grid ColumnSpacing="10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="Saves to " /><Run x:Name="FolderRun" Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
-                        </TextBlock>
-                        <HyperlinkButton Grid.Column="2" Content="Change" Click="OnBrowseFolder" Padding="4,2" />
+                        <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                  AutomationProperties.AccessibilityView="Raw" />
+                        <TextBlock Grid.Column="1" Text="Saves to" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ComboBox x:Name="FolderBox" Grid.Column="2" HorizontalAlignment="Stretch" SelectionChanged="OnFolderChanged"
+                                  PlaceholderText="Add a library folder in Settings first" AutomationProperties.Name="Library folder to save into" />
                     </Grid>
-                    <TextBlock x:Name="FolderBox" Visibility="Collapsed" />
 
                     <StackPanel x:Name="ProgressPanel" Spacing="8" Visibility="Collapsed">
                         <Grid>
@@ -158,13 +157,6 @@
                                 <TextBlock x:Name="ToolBadgeText" FontSize="12" FontWeight="SemiBold" />
                             </StackPanel>
                         </Border>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <Button x:Name="ToolButton" Click="OnChooseTool" MinWidth="96">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE898;" FontSize="13" /><TextBlock x:Name="ToolButtonText" Text="Add" /></StackPanel>
-                            </Button>
-                            <Button x:Name="RemoveToolButton" Style="{StaticResource IconButtonStyle}" Width="32" Height="32" Content="&#xE74D;" FontSize="14" Click="OnRemoveTool"
-                                    ToolTipService.ToolTip="Remove downloader" AutomationProperties.Name="Remove downloader" />
-                        </StackPanel>
                     </Grid>
                     <Border Grid.Row="1" Height="1" Margin="16,0" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
                     <!-- Secret file -->
@@ -198,6 +190,9 @@
                     </Grid>
                 </Grid>
             </StackPanel>
+
+            <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Margin="2,0,0,0"
+                       Text="Downloads use mdown with yt-dlp, FFmpeg and Deno. Their licenses are in Settings › About › Credits." />
 
             <!-- This session's downloads -->
             <TextBlock x:Name="HistoryHeader" Text="Recent Downloads" Style="{StaticResource SubtitleTextBlockStyle}" FontWeight="SemiBold" Margin="2,8,0,0" Visibility="Collapsed" />

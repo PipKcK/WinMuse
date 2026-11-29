@@ -44,13 +44,15 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- FFmpeg for the CPU being built for (an ARM64 app can't load x64 DLLs): external\ffmpeg (x64) or external\ffmpeg-arm64. -->
-    <FFmpegArch Condition="'$(Platform)' == 'ARM64'">arm64</FFmpegArch>
-    <FFmpegArch Condition="'$(FFmpegArch)' == ''">x64</FFmpegArch>
-    <FFmpegDir Condition="'$(FFmpegArch)' == 'arm64'">..\..\external\ffmpeg-arm64</FFmpegDir>
+    <!-- Native files for the CPU being built for (an ARM64 app can't load x64 DLLs). FFmpeg: external\ffmpeg (x64) or external\ffmpeg-arm64. -->
+    <NativeArch Condition="'$(Platform)' == 'ARM64'">arm64</NativeArch>
+    <NativeArch Condition="'$(NativeArch)' == ''">x64</NativeArch>
+    <FFmpegDir Condition="'$(NativeArch)' == 'arm64'">..\..\external\ffmpeg-arm64</FFmpegDir>
     <FFmpegDir Condition="'$(FFmpegDir)' == ''">..\..\external\ffmpeg</FFmpegDir>
     <!-- Only the libraries the player uses (decode, demux, resample); avfilter/avdevice/swscale are not shipped. -->
     <FFmpegFiles>$(FFmpegDir)\avcodec-*.dll;$(FFmpegDir)\avformat-*.dll;$(FFmpegDir)\avutil-*.dll;$(FFmpegDir)\swresample-*.dll;$(FFmpegDir)\LICENSE.txt</FFmpegFiles>
+    <!-- The song downloader for the same CPU (tools\Get-Mdown.ps1); it brings its own yt-dlp, FFmpeg and Deno. -->
+    <MdownExe>..\..\external\mdown\$(NativeArch)\mdown.exe</MdownExe>
   </PropertyGroup>
 
   <ItemGroup>
@@ -58,8 +60,7 @@
     <!-- License texts travel with the app (Settings > About > License opens the notices). -->
     <Content Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
-    <!-- Downloader: put mdown.exe in src\WinMuse\Tools; it is copied next to WinMuse.exe (Tools\mdown.exe). -->
-    <None Include="Tools\**\*" Exclude="Tools\README.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MdownExe)" Link="Tools\mdown.exe" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(FFmpegFiles)" Link="ffmpeg\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -77,12 +78,17 @@
 
   <!-- Fetch FFmpeg automatically on first build if it is missing. -->
   <Target Name="EnsureFFmpeg" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildThisFileDirectory)$(FFmpegDir)\avcodec-62.dll')">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\Get-FFmpeg.ps1&quot; -Arch $(FFmpegArch)" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\Get-FFmpeg.ps1&quot; -Arch $(NativeArch)" />
     <!-- The files didn't exist when the project was read, so add them now. Metadata is qualified with the item name:
          an unqualified %(Filename) inside a target would apply to every None item, not just these. -->
     <ItemGroup>
       <_DownloadedFFmpeg Include="$(FFmpegFiles)" />
       <None Include="@(_DownloadedFFmpeg)" Link="ffmpeg\%(_DownloadedFFmpeg.Filename)%(_DownloadedFFmpeg.Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
+  </Target>
+
+  <!-- Fetch the song downloader on first build if it is missing (its path is fixed, so the item above already lists it). -->
+  <Target Name="EnsureMdown" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildThisFileDirectory)$(MdownExe)')">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\..\tools\Get-Mdown.ps1&quot; -Arch $(NativeArch)" />
   </Target>
 </Project>

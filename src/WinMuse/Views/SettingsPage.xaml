@@ -5,9 +5,28 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls="using:WinMuse.Controls"
-    xmlns:helpers="using:WinMuse.Helpers">
+    xmlns:helpers="using:WinMuse.Helpers"
+    xmlns:vm="using:WinMuse.ViewModels">
 
     <Page.Resources>
+        <!-- One row of Settings > About > Credits: name (a link), what it's used for, license. -->
+        <DataTemplate x:Key="CreditTemplate" x:DataType="helpers:Credit">
+            <Grid ColumnSpacing="16" Padding="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="1.5*" />
+                </Grid.ColumnDefinitions>
+                <HyperlinkButton Padding="0" HorizontalAlignment="Left" VerticalAlignment="Top" NavigateUri="{x:Bind Link}"
+                                 ToolTipService.ToolTip="{x:Bind Url}" AutomationProperties.Name="{x:Bind Name}">
+                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                </HyperlinkButton>
+                <TextBlock Grid.Column="1" Text="{x:Bind Use}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,1,0,0"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock Grid.Column="2" Text="{x:Bind License}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,1,0,0"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            </Grid>
+        </DataTemplate>
         <Style x:Key="GroupHeader" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
             <Setter Property="Margin" Value="2,28,0,6" />
         </Style>
@@ -84,15 +103,45 @@
                     </ToggleButton>
                 </StackPanel>
             </tk:SettingsCard>
-            <tk:SettingsCard Header="Theme" Description="Light or dark appearance. System default follows Windows. OLED uses true black, which saves power on OLED screens.">
-                <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsCard.HeaderIcon>
-                <ComboBox SelectedIndex="{x:Bind Vm.ThemeIndex, Mode=TwoWay}" MinWidth="180" AutomationProperties.Name="Theme">
-                    <x:String>System default</x:String>
-                    <x:String>Light</x:String>
-                    <x:String>Dark</x:String>
-                    <x:String>OLED</x:String>
-                </ComboBox>
-            </tk:SettingsCard>
+            <tk:SettingsExpander Header="Themes" IsExpanded="True"
+                                 Description="A theme sets light or dark, the accent, the background and the cards in one step. Change anything below to make it your own, then save it as a theme.">
+                <tk:SettingsExpander.HeaderIcon><FontIcon Glyph="&#xE790;" /></tk:SettingsExpander.HeaderIcon>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Save current look…" Click="OnSaveTheme" />
+                    <Button Content="Import…" Click="OnImportTheme" ToolTipService.ToolTip="Add a theme someone shared with you (.musictheme)" />
+                </StackPanel>
+                <tk:SettingsExpander.ItemsHeader>
+                    <GridView ItemsSource="{x:Bind Themes.All}" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnThemeClick" Padding="24,14,24,10"
+                              ScrollViewer.VerticalScrollMode="Disabled" AutomationProperties.Name="Themes">
+                        <GridView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ThemeItem">
+                                <StackPanel Width="164" Spacing="4" Margin="2,2,2,8">
+                                    <Grid Height="92" CornerRadius="8" BorderThickness="2" Background="{x:Bind helpers:Conv.ModeBrush(Theme.Mode)}"
+                                          BorderBrush="{x:Bind helpers:Conv.SelectedBorder(IsActive), Mode=OneWay}">
+                                        <!-- Without a photo: a tiny window in the theme's colors. -->
+                                        <StackPanel Spacing="7" Margin="16,20,16,0" Visibility="{x:Bind helpers:Conv.HideIfSet(ImagePath)}">
+                                            <Border Height="8" Width="70" CornerRadius="4" HorizontalAlignment="Left" Background="{StaticResource AccentGradientBrush}" />
+                                            <Border Height="6" Width="104" CornerRadius="3" HorizontalAlignment="Left" Background="{x:Bind helpers:Conv.ModeLineBrush(Theme.Mode)}" />
+                                            <Border Height="6" Width="60" CornerRadius="3" HorizontalAlignment="Left" Background="{x:Bind helpers:Conv.ModeLineBrush(Theme.Mode)}" />
+                                        </StackPanel>
+                                        <Image Source="{x:Bind helpers:Conv.Thumbnail(ImagePath, 330)}" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+                                        <Border Visibility="{x:Bind IsActive, Mode=OneWay}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" Padding="6,2"
+                                                CornerRadius="9" Background="{ThemeResource AccentFillColorDefaultBrush}">
+                                            <TextBlock Text="In use" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </Border>
+                                        <Button Click="OnThemeDetails" Style="{StaticResource IconButtonStyle}" Width="30" Height="30" Margin="4"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top" Content="&#xE712;" FontSize="13"
+                                                Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+                                                ToolTipService.ToolTip="Details" AutomationProperties.Name="{x:Bind helpers:Conv.Prefix('Details for ', Name)}" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </GridView.ItemTemplate>
+                    </GridView>
+                </tk:SettingsExpander.ItemsHeader>
+            </tk:SettingsExpander>
             <tk:SettingsCard Header="Accent color" Description="Color used for controls and highlights.">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE771;" /></tk:SettingsCard.HeaderIcon>
                 <ComboBox SelectedIndex="{x:Bind Vm.AccentSourceIndex, Mode=TwoWay}" MinWidth="180" AutomationProperties.Name="Accent color">
@@ -177,17 +226,9 @@
                 </tk:SettingsExpander.Items>
             </tk:SettingsExpander>
 
-            <tk:SettingsCard Header="Card style" Description="Look of the album and song cards in the rows on Home. Glass: frosted and see-through. Smoke: deep, half-transparent black. Slate: cool blue-gray. Elevated: lighter, so cards seem to float. Outline: no fill, just an edge.">
+            <tk:SettingsCard Header="Card style" Description="{x:Bind Vm.CardStyleDescription, Mode=OneWay}">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8A9;" /></tk:SettingsCard.HeaderIcon>
-                <ComboBox SelectedIndex="{x:Bind Vm.CardColorIndex, Mode=TwoWay}" MinWidth="180" AutomationProperties.Name="Card style">
-                    <x:String>Neutral gray</x:String>
-                    <x:String>Glass</x:String>
-                    <x:String>Smoke</x:String>
-                    <x:String>Slate</x:String>
-                    <x:String>Elevated</x:String>
-                    <x:String>Outline</x:String>
-                    <x:String>None</x:String>
-                </ComboBox>
+                <ComboBox ItemsSource="{x:Bind vm:SettingsViewModel.CardStyleNames}" SelectedIndex="{x:Bind Vm.CardColorIndex, Mode=TwoWay}" MinWidth="180" AutomationProperties.Name="Card style" />
             </tk:SettingsCard>
             <tk:SettingsCard Header="Playing song highlight" Description="Animated border around the song that is playing, in every song list.">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7B3;" /></tk:SettingsCard.HeaderIcon>
@@ -389,6 +430,10 @@
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEBE8;" /></tk:SettingsCard.HeaderIcon>
                 <Button Content="Create" Click="OnCreateTestPlaylists" />
             </tk:SettingsCard>
+            <tk:SettingsCard Header="Update download tool" Description="{x:Bind Vm.DownloadToolStatus, Mode=OneWay}">
+                <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE896;" /></tk:SettingsCard.HeaderIcon>
+                <Button Content="Update" Click="OnUpdateDownloadTool" IsEnabled="{x:Bind helpers:Conv.Not(Vm.IsUpdatingDownloadTool), Mode=OneWay}" />
+            </tk:SettingsCard>
 
             <!-- ================= About ================= -->
             <TextBlock Text="About" Style="{StaticResource GroupHeader}" />
@@ -428,54 +473,20 @@
                         </tk:SettingsCard>
                 </tk:SettingsExpander.Items>
             </tk:SettingsExpander>
-            <tk:SettingsExpander Header="Credits" Description="The open-source components this app is built with, and the online services it gets song details, covers, photos and lyrics from.">
+            <tk:SettingsExpander Header="Credits" Description="The open-source components this app is built with, the download tool, the photos in its themes, and the online services it gets song details, covers, photos and lyrics from.">
                 <tk:SettingsExpander.HeaderIcon><FontIcon Glyph="&#xE716;" /></tk:SettingsExpander.HeaderIcon>
                 <tk:SettingsExpander.Items>
                     <tk:SettingsCard Header="Built with" ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
-                        <ItemsControl x:Name="ComponentCredits" IsTabStop="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="helpers:Credit">
-                                    <Grid ColumnSpacing="16" Padding="0,3">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="2*" />
-                                            <ColumnDefinition Width="3*" />
-                                            <ColumnDefinition Width="1.5*" />
-                                        </Grid.ColumnDefinitions>
-                                        <HyperlinkButton Padding="0" HorizontalAlignment="Left" VerticalAlignment="Top" NavigateUri="{x:Bind Link}"
-                                                         ToolTipService.ToolTip="{x:Bind Url}" AutomationProperties.Name="{x:Bind Name}">
-                                            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                        </HyperlinkButton>
-                                        <TextBlock Grid.Column="1" Text="{x:Bind Use}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,1,0,0"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{x:Bind License}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,1,0,0"
-                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <ItemsControl x:Name="ComponentCredits" IsTabStop="False" ItemTemplate="{StaticResource CreditTemplate}" />
+                    </tk:SettingsCard>
+                    <tk:SettingsCard Header="Download tool" Description="Used by the Download page. It runs as a separate program and brings these tools with it." ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <ItemsControl x:Name="DownloadCredits" IsTabStop="False" ItemTemplate="{StaticResource CreditTemplate}" />
+                    </tk:SettingsCard>
+                    <tk:SettingsCard Header="Theme photos" Description="The photographers whose pictures the built-in themes use." ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
+                        <ItemsControl x:Name="PhotoCredits" IsTabStop="False" ItemTemplate="{StaticResource CreditTemplate}" />
                     </tk:SettingsCard>
                     <tk:SettingsCard Header="Online services" Description="Thanks to the people who run and fill these services. Each one is only asked when a song needs it." ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
-                        <ItemsControl x:Name="ServiceCredits" IsTabStop="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="helpers:Credit">
-                                    <Grid ColumnSpacing="16" Padding="0,3">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="2*" />
-                                            <ColumnDefinition Width="3*" />
-                                            <ColumnDefinition Width="1.5*" />
-                                        </Grid.ColumnDefinitions>
-                                        <HyperlinkButton Padding="0" HorizontalAlignment="Left" VerticalAlignment="Top" NavigateUri="{x:Bind Link}"
-                                                         ToolTipService.ToolTip="{x:Bind Url}" AutomationProperties.Name="{x:Bind Name}">
-                                            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                        </HyperlinkButton>
-                                        <TextBlock Grid.Column="1" Text="{x:Bind Use}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,1,0,0"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{x:Bind License}" TextWrapping="Wrap" VerticalAlignment="Top" Margin="0,1,0,0"
-                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <ItemsControl x:Name="ServiceCredits" IsTabStop="False" ItemTemplate="{StaticResource CreditTemplate}" />
                     </tk:SettingsCard>
                 </tk:SettingsExpander.Items>
             </tk:SettingsExpander>

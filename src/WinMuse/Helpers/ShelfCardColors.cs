@@ -26,15 +26,17 @@ public static class ShelfCardColors
     public static void Refresh()
     {
         if (_brush == null) return;
-        var (fill, stroke) = For(Svc.Settings.Current.ShelfCardColor, Svc.Theme.IsDark);
+        var (fill, stroke) = For(Svc.Settings.Current.ShelfCardColor, Svc.Theme.IsDark, Svc.Theme.Accent);
         // Blend into the new style instead of snapping.
         ColorTween.To(_brush, fill, 380);
         if (_stroke != null) ColorTween.To(_stroke, stroke, 380);
     }
 
-    /// <summary>Fill and edge of a card style (also used for the previews in Home's appearance panel).</summary>
-    public static (Color fill, Color stroke) For(ShelfCardColor style, bool dark) => style switch
+    /// <summary>Fill and edge of a card style (also used for the previews in Home's Themes panel). Tinted takes the accent.</summary>
+    public static (Color fill, Color stroke) For(ShelfCardColor style, bool dark, Color accent) => style switch
         {
+            // Frosted glass tinted with the accent.
+            ShelfCardColor.Tinted => dark ? (ColorKit.WithAlpha(accent, 52), ColorKit.WithAlpha(accent, 96)) : (ColorKit.WithAlpha(accent, 44), ColorKit.WithAlpha(accent, 90)),
             // Frosted and see-through.
             ShelfCardColor.Glass => dark ? (Color.FromArgb(28, 255, 255, 255), Color.FromArgb(34, 255, 255, 255)) : (Color.FromArgb(150, 255, 255, 255), Color.FromArgb(30, 0, 0, 0)),
             // Deep, half-transparent black.
@@ -47,7 +49,7 @@ public static class ShelfCardColors
             ShelfCardColor.None => (Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0, 0, 0, 0)),
             // No fill, just an outline.
             ShelfCardColor.Outline => dark ? (Color.FromArgb(0, 0, 0, 0), Color.FromArgb(110, 255, 255, 255)) : (Color.FromArgb(0, 255, 255, 255), Color.FromArgb(90, 0, 0, 0)),
-            // Neutral gray (also stands in for the retired Accent and Opposite options).
+            // Classic: plain gray (also stands in for the retired Accent and Opposite options).
             _ => dark ? (Color.FromArgb(235, 40, 40, 46), Color.FromArgb(26, 255, 255, 255)) : (Color.FromArgb(240, 246, 246, 248), Color.FromArgb(22, 0, 0, 0)),
         };
 }

@@ -349,7 +349,7 @@ public sealed partial class HomePage : Page
     private void ApplyAppearanceInk(Windows.UI.Color behind)
     {
         // The icon sits on the circle: its card-style fill over what shows through it.
-        var (fill, _) = ShelfCardColors.For(Svc.Settings.Current.ShelfCardColor, ActualTheme == ElementTheme.Dark);
+        var (fill, _) = ShelfCardColors.For(Svc.Settings.Current.ShelfCardColor, ActualTheme == ElementTheme.Dark, Svc.Theme.Accent);
         double fa = fill.A / 255.0;
         byte Mix(byte f, byte b) => (byte)Math.Clamp(f * fa + b * (1 - fa), 0, 255);
         behind = Windows.UI.Color.FromArgb(255, Mix(fill.R, behind.R), Mix(fill.G, behind.G), Mix(fill.B, behind.B));

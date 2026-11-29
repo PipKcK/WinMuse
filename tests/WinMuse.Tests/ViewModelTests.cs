@@ -11,7 +11,7 @@ public class SettingsViewModelTests
     private static (TestApp app, SettingsViewModel vm, List<string> changed) Make()
     {
         var app = new TestApp();
-        var vm = new SettingsViewModel(app.Settings, app.Library, app.Player, app.AutoFix);
+        var vm = new SettingsViewModel(app.Settings, app.Library, app.Player, app.AutoFix, app.Download);
         var changed = new List<string>();
         vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName ?? "");
         return (app, vm, changed);
@@ -23,7 +23,7 @@ public class SettingsViewModelTests
         var (app, vm, _) = Make();
         vm.BackgroundModeIndex = (int)BackgroundMode.Wallpaper;
         Assert.True(vm.ShowImageOptions);
-        vm.ThemeIndex = (int)AppTheme.Oled;
+        app.Settings.Set(nameof(AppSettings.Theme), s => s.Theme = AppTheme.Oled);
         Assert.False(vm.IsBackgroundAvailable);
         Assert.False(vm.ShowImageOptions);
         Assert.Contains("OLED", vm.BackgroundDescription);
@@ -64,7 +64,7 @@ public class SettingsViewModelTests
         var (app, vm, _) = Make();
         app.Settings.Current.ShelfCardColor = ShelfCardColor.Accent;
         Assert.Equal(0, vm.CardColorIndex);
-        vm.CardColorIndex = 2;
+        vm.CardColorIndex = CardStyles.IndexOf(ShelfCardColor.Smoke);
         Assert.Equal(ShelfCardColor.Smoke, app.Settings.Current.ShelfCardColor);
     }
 

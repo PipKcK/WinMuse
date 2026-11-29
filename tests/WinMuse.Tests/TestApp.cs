@@ -45,6 +45,8 @@ internal sealed class TestApp
     public AutoFixService AutoFix { get; }
     public FavoritesService Favorites { get; }
     public ContinueListeningService Continue { get; }
+    public DownloadService Download { get; }
+    public ThemeLibraryService Themes { get; }
 
     public TestApp()
     {
@@ -63,6 +65,8 @@ internal sealed class TestApp
         AutoFix = new AutoFixService(Library, Metadata, Lyrics, Settings, Player, Ui, Notifier);
         Favorites = new FavoritesService(Settings, Library, Notifier);
         Continue = new ContinueListeningService(Settings, Library, Player);
+        Download = new DownloadService(Settings, Library, AutoFix);
+        Themes = new ThemeLibraryService(Settings, Path.Combine(Folder, "Themes"));
     }
 
     /// <summary>Puts songs in the database and loads the library from it, as at startup.</summary>

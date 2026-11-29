@@ -5,8 +5,8 @@ obj/
 external/ffmpeg/
 external/ffmpeg-arm64/
 
-# The downloader (199 MB) is over GitHub's 100 MB file limit; kept out until it goes through Git LFS
-src/WinMuse/Tools/mdown.exe
+# The downloader (mdown) comes from its own repository's releases (tools/Get-Mdown.ps1)
+external/mdown/
 
 # Local logs and editor state
 *.log

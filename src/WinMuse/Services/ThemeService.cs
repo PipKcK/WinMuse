@@ -30,7 +30,6 @@ public sealed partial class ThemeService : ObservableObject
         _ui.ColorValuesChanged += (_, _) => App.UI.TryEnqueue(() =>
         {
             if (_settings.Current.AccentSource == AccentSource.Windows) ApplyAccent();
-            if (_settings.Current.Theme == AppTheme.System) ApplyTitleBarColors();
         });
     }
 
@@ -52,12 +51,8 @@ public sealed partial class ThemeService : ObservableObject
     public void ApplyTheme()
     {
         if (_root == null) return;
-        _root.RequestedTheme = _settings.Current.Theme switch
-        {
-            AppTheme.Light => ElementTheme.Light,
-            AppTheme.Dark or AppTheme.Oled => ElementTheme.Dark,
-            _ => ElementTheme.Default,
-        };
+        // Light, or dark for Dark and OLED (settings from before "System default" was retired are moved on load).
+        _root.RequestedTheme = _settings.Current.Theme == AppTheme.Light ? ElementTheme.Light : ElementTheme.Dark;
         ApplyTitleBarColors();
         ApplyBackdrop();
         ApplyAccent();

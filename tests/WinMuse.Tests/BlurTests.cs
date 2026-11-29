@@ -139,6 +139,6 @@ public class BlurTests
         var settings = new SettingsService(new RecordingNotifier(), folder);
         Assert.Equal(88, settings.Current.WallpaperBlur);
         Assert.Equal(BlurStyle.Gaussian, settings.Current.WallpaperBlurStyle);
-        Assert.Equal(4, settings.Current.SettingsVersion);
+        Assert.True(settings.Current.SettingsVersion >= 4);
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using WinMuse.Controls;
+using WinMuse.Dialogs;
 using WinMuse.Helpers;
 using WinMuse.Models;
 using WinMuse.Services;
@@ -18,7 +19,8 @@ namespace WinMuse.Views;
 /// </summary>
 public sealed partial class SettingsPage : Page
 {
-    public SettingsViewModel Vm { get; } = new(Svc.Settings, Svc.Library, Svc.Player, Svc.AutoFix);
+    public SettingsViewModel Vm { get; } = new(Svc.Settings, Svc.Library, Svc.Player, Svc.AutoFix, Svc.Download);
+    public ThemesViewModel Themes { get; } = new(Svc.Themes, Svc.Settings);
 
     private bool _loadingAccent = true; // the color picker reports its first color as a change; that one is not the user's
 
@@ -27,6 +29,8 @@ public sealed partial class SettingsPage : Page
         InitializeComponent();
         ComponentCredits.ItemsSource = Credits.Components;
         ServiceCredits.ItemsSource = Credits.Services;
+        DownloadCredits.ItemsSource = Credits.DownloadTools;
+        PhotoCredits.ItemsSource = BuiltInThemes.PhotoCredits;
         SourceLink.NavigateUri = new Uri(Credits.SourceUrl);
         LicenseLink.NavigateUri = new Uri(Credits.LicenseUrl);
         IssuesLink.NavigateUri = new Uri(Credits.IssuesUrl);
@@ -58,6 +62,7 @@ public sealed partial class SettingsPage : Page
         SpotifyKey.SavePair = Vm.SetSpotify;
 
         this.WhileLoaded(Vm.Attach, Vm.Detach);
+        this.WhileLoaded(Themes.Attach, Themes.Detach);
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
@@ -96,6 +101,37 @@ public sealed partial class SettingsPage : Page
     private void OnLogoStyle(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is string tag && Enum.TryParse<AppLogoStyle>(tag, out var style)) Vm.LogoStyle = style;
+    }
+
+    private void OnThemeClick(object sender, ItemClickEventArgs e) => Themes.Apply((ThemeItem)e.ClickedItem);
+
+    private async void OnThemeDetails(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is ThemeItem item) await ThemeDialog.ShowAsync(Themes, item);
+    }
+
+    private async void OnSaveTheme(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (await SaveThemeDialog.ShowAsync(Themes) is { } item)
+                Notifier.Success($"Saved {item.Name}", "Show it on Home from its details (the … button on the theme).");
+        }
+        catch (Exception ex) { Notifier.Error("Unable to save the theme", ex); }
+    }
+
+    private async void OnImportTheme(object sender, RoutedEventArgs e)
+    {
+        if (await Pickers.PickFileAsync(ThemeLibraryService.FileExtension) is not { } file) return;
+        try
+        {
+            var item = Themes.Import(file);
+            Notifier.Success($"Added {item.Name}", "Pick it to use it, or show it on Home from its details.");
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException)
+        {
+            Notifier.Error("This file can't be added as a theme", ex.Message);
+        }
     }
 
     private readonly Debouncer _accentDebounce = new(TimeSpan.FromMilliseconds(120));
@@ -167,6 +203,8 @@ public sealed partial class SettingsPage : Page
         if (!Vm.CreateTestPlaylists()) { Notifier.Show("No songs in the library"); return; }
         Notifier.Show("Created 10 test playlists", count < 20 ? $"Each has all {count} songs in random order." : "Each has 20 random songs.");
     }
+
+    private async void OnUpdateDownloadTool(object sender, RoutedEventArgs e) => await Vm.UpdateDownloadToolAsync();
 
     // ---------------- About ----------------
 

@@ -42,7 +42,10 @@ public sealed partial class DownloadPage : Page
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        FolderBox.Text = FolderRun.Text = Svc.Download.DefaultFolder;
+        _loadingFolders = true;
+        FolderBox.ItemsSource = Svc.Download.LibraryFolders.ToList();
+        FolderBox.SelectedItem = Svc.Download.DefaultFolder;
+        _loadingFolders = false;
         RefreshSetup();
         RefreshButton();
         HistoryHeader.Visibility = s_history.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -51,17 +54,15 @@ public sealed partial class DownloadPage : Page
 
     private bool IsRunning => _cts != null;
 
-    /// <summary>The two files downloading needs: each row shows whether it is there, with Add, Replace and Remove.</summary>
+    private bool _loadingFolders;
+
+    /// <summary>The download tool (shipped with the app) and the secret file (the user's): each row shows whether it is there.</summary>
     private void RefreshSetup()
     {
-        var tool = DownloadService.ToolUpdated;
-        ToolText.Text = tool is { } t
-            ? (DownloadService.ToolIsAdded ? $"{DownloadService.ToolName} · added {t:d MMM yyyy, HH:mm}" : $"{DownloadService.ToolName} · installed with the app")
-            : $"Choose the {DownloadService.ToolName} file you were given.";
-        ToolButtonText.Text = tool == null ? "Add" : "Replace";
-        AutomationProperties.SetName(ToolButton, tool == null ? "Add downloader" : "Replace downloader");
-        RemoveToolButton.Visibility = DownloadService.ToolIsAdded ? Visibility.Visible : Visibility.Collapsed;
-        SetBadge(ToolBadge, ToolBadgeIcon, ToolBadgeText, tool != null);
+        ToolText.Text = DownloadService.HasTool
+            ? "mdown · included with the app. Update it in Settings › Debug."
+            : "Missing from this copy of the app. Reinstall the app to restore it.";
+        SetBadge(ToolBadge, ToolBadgeIcon, ToolBadgeText, DownloadService.HasTool);
 
         var secret = Svc.Download.SecretUpdated;
         SecretText.Text = secret is { } d
@@ -72,9 +73,9 @@ public sealed partial class DownloadPage : Page
         RemoveSecretButton.Visibility = secret == null ? Visibility.Collapsed : Visibility.Visible;
         SetBadge(SecretBadge, SecretBadgeIcon, SecretBadgeText, secret != null);
 
-        SetupText.Text = Svc.Download.IsReady
-            ? "Both files are in place. They are kept in the app's data folder."
-            : "Downloading needs both files below. They are kept in the app's data folder.";
+        SetupText.Text = Svc.Download.HasSecret
+            ? "Ready. Your secret file is kept in the app's data folder."
+            : "Add your secret file to start downloading. It is kept in the app's data folder.";
         RefreshButton();
     }
 
@@ -99,8 +100,9 @@ public sealed partial class DownloadPage : Page
         bool warn = !Svc.Download.IsReady || (text.Length > 0 && !valid);
         HintIcon.Glyph = warn ? "" : "";
         HintIcon.Foreground = ThemeRes.Brush(warn ? "SystemFillColorCautionBrush" : "TextFillColorSecondaryBrush");
-        HintLabel.Text = !Svc.Download.IsReady
-            ? (DownloadService.HasTool || Svc.Download.HasSecret ? "Add the remaining file under Setup to start downloading." : "Add the downloader and the secret file under Setup to start downloading.")
+        HintLabel.Text = Svc.Download.LibraryFolders.Count == 0 ? "Songs are saved into your library. Add a library folder in Settings › Library first."
+            : !DownloadService.HasTool ? "The download tool is missing from this copy of the app. Reinstall the app to restore it."
+            : !Svc.Download.HasSecret ? "Add your secret file under Setup to start downloading."
             : text.Length > 0 && !valid ? "This isn't a web link. Paste a link that starts with https://."
             : "Downloaded songs join your library, and their details, album art and lyrics are fetched automatically.";
     }
@@ -112,30 +114,9 @@ public sealed partial class DownloadPage : Page
         if (e.Key == Windows.System.VirtualKey.Enter && DownloadButton.IsEnabled) { e.Handled = true; OnDownload(sender, e); }
     }
 
-    private async void OnBrowseFolder(object sender, RoutedEventArgs e)
+    private void OnFolderChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (await Pickers.PickFolderAsync() is not { } folder) return;
-        FolderBox.Text = FolderRun.Text = folder;
-        Svc.Settings.Set(nameof(AppSettings.DownloadFolder), s => s.DownloadFolder = folder);
-    }
-
-    private async void OnChooseTool(object sender, RoutedEventArgs e)
-    {
-        if (await Pickers.PickFileAsync(".exe") is not { } file) return;
-        try
-        {
-            Svc.Download.SetTool(file);
-            Notifier.Success("Downloader added", Svc.Download.IsReady ? "You can download songs now." : "Add the secret file to start downloading.");
-        }
-        catch (Exception ex) { Notifier.Error("Unable to add the downloader", ex); }
-        RefreshSetup();
-    }
-
-    private async void OnRemoveTool(object sender, RoutedEventArgs e)
-    {
-        if (!await TrackActions.Confirm("Remove the downloader?", "Downloads won't work until you add it again.", "Remove")) return;
-        try { Svc.Download.RemoveTool(); } catch (Exception ex) { Notifier.Error("Unable to remove the downloader", ex); }
-        RefreshSetup();
+        if (!_loadingFolders && FolderBox.SelectedItem is string folder) Svc.Download.SetDefaultFolder(folder);
     }
 
     private async void OnUploadSecret(object sender, RoutedEventArgs e)
@@ -144,7 +125,7 @@ public sealed partial class DownloadPage : Page
         try
         {
             Svc.Download.SetSecret(file);
-            Notifier.Success("Secret file added", Svc.Download.IsReady ? "You can download songs now." : "Add the downloader to start downloading.");
+            Notifier.Success("Secret file added", "You can download songs now.");
         }
         catch (Exception ex) { Notifier.Error("Unable to add the secret file", ex); }
         RefreshSetup();
@@ -163,7 +144,7 @@ public sealed partial class DownloadPage : Page
         RefreshSetup();
         if (!DownloadButton.IsEnabled) return;
         var url = UrlBox.Text.Trim();
-        var folder = FolderBox.Text;
+        if (FolderBox.SelectedItem is not string folder) return;
         HideError();
 
         var entry = new DownloadEntry { Url = url };
@@ -182,12 +163,12 @@ public sealed partial class DownloadPage : Page
                 Mark(entry, "", "SystemFillColorCriticalBrush", "Failed · " + FirstLine(result.Message));
                 ShowError(result);
                 // A failed run can still leave complete files behind; add them.
-                if (result.Files.Count > 0) await Svc.Download.ImportAsync(folder, result.Files);
+                if (result.Files.Count > 0) await Svc.Download.ImportAsync(result.Files);
                 return;
             }
 
             ProgressText.Text = "Adding to your library…";
-            var tracks = await Svc.Download.ImportAsync(folder, result.Files);
+            var tracks = await Svc.Download.ImportAsync(result.Files);
             var name = tracks.Count == 1 ? $"{tracks[0].DisplayTitle} · {tracks[0].DisplayArtist}" : result.Message;
             Mark(entry, "", "SystemFillColorSuccessBrush", $"Downloaded · {name}");
             Notifier.Show("Download complete", tracks.Count == 1 ? $"{tracks[0].DisplayTitle} was added to your library." : $"{tracks.Count} songs were added to your library.");

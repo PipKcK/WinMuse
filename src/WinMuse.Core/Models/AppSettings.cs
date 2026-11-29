@@ -1,13 +1,17 @@
+using System.Text.Json.Serialization;
+using WinMuse.Helpers;
+
 namespace WinMuse.Models;
 
+/// <summary>Light, dark or OLED. System (follow Windows) is retired: older settings are moved to Light or Dark once.</summary>
 public enum AppTheme { System, Light, Dark, Oled }
 /// <summary>Animated border around the playing song in song lists.</summary>
 public enum PlayingHighlight { Off, Accent, Rainbow }
 /// <summary>Home's greeting: on a card (Banner), on a glow (Gradient), or on the page itself (None, laid out like Gradient).</summary>
 public enum GreetingStyle { Banner, Gradient, None }
-/// <summary>Look of the cards in Home's rows (Settings > Appearance > Card style). Accent and Opposite are retired
-/// (they read as Neutral) but stay so older settings files still load.</summary>
-public enum ShelfCardColor { Neutral, Accent, Opposite, Glass, Smoke, Slate, Elevated, Outline, None }
+/// <summary>Look of the cards in Home's rows (names and order in <see cref="CardStyles"/>; Neutral is shown as Classic).
+/// Accent and Opposite are retired (they read as Neutral) but stay so older settings files still load.</summary>
+public enum ShelfCardColor { Neutral, Accent, Opposite, Glass, Smoke, Slate, Elevated, Outline, None, Tinted }
 /// <summary>Order of the Playlists row on Home.</summary>
 public enum PlaylistSort { Alphabetical, RecentActivity, DateCreated, Custom }
 public enum AccentSource { Windows, Custom, AlbumArt }
@@ -34,7 +38,7 @@ public sealed class AppSettings
     public List<string> MusicFolders { get; set; } = new();
 
     // Appearance
-    public AppTheme Theme { get; set; } = AppTheme.System;
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
     public AccentSource AccentSource { get; set; } = AccentSource.AlbumArt;
     public string CustomAccent { get; set; } = "#FF8B5CF6";
     public BackgroundMode BackgroundMode { get; set; } = BackgroundMode.AlbumArt;
@@ -67,6 +71,12 @@ public sealed class AppSettings
     public bool IsFavoriteArtist(string name) => FavoriteArtists.Contains(name, StringComparer.OrdinalIgnoreCase);
     /// <summary>Items pinned to Quick access, in pin order: "song:&lt;path&gt;" or "artist:&lt;name&gt;".</summary>
     public List<string> QuickAccessPins { get; set; } = new();
+
+    // Themes
+    /// <summary>Themes the user saved or imported (Settings &gt; Appearance &gt; Themes).</summary>
+    public List<AppearanceTheme> UserThemes { get; set; } = new();
+    /// <summary>Show on Home, by theme ID, where the user changed it (built-in themes are shown by default, the user's aren't).</summary>
+    public Dictionary<string, bool> ThemesOnHome { get; set; } = new();
 
     // Playlists row on Home
     public PlaylistSort HomePlaylistSort { get; set; } = PlaylistSort.RecentActivity;
@@ -109,12 +119,13 @@ public sealed class AppSettings
     /// <summary>Songs of one album (same folder and album label) are matched to the same release. Debug option, so the
     /// older one-song-at-a-time matching can be compared.</summary>
     public bool MatchWholeAlbums { get; set; } = true;
-    public string? AcoustIdApiKey { get; set; }
-    public string? YouTubeApiKey { get; set; }
-    public string? LastFmApiKey { get; set; }
-    public string? FanartApiKey { get; set; }
-    public string? SpotifyClientId { get; set; }
-    public string? SpotifyClientSecret { get; set; }
+    // API keys: encrypted for this Windows account in settings.json (Helpers/ProtectedStringConverter).
+    [JsonConverter(typeof(ProtectedStringConverter))] public string? AcoustIdApiKey { get; set; }
+    [JsonConverter(typeof(ProtectedStringConverter))] public string? YouTubeApiKey { get; set; }
+    [JsonConverter(typeof(ProtectedStringConverter))] public string? LastFmApiKey { get; set; }
+    [JsonConverter(typeof(ProtectedStringConverter))] public string? FanartApiKey { get; set; }
+    [JsonConverter(typeof(ProtectedStringConverter))] public string? SpotifyClientId { get; set; }
+    [JsonConverter(typeof(ProtectedStringConverter))] public string? SpotifyClientSecret { get; set; }
     /// <summary>The first-launch API key dialog was shown (saved or skipped).</summary>
     public bool ApiKeysPrompted { get; set; }
 

@@ -34,6 +34,21 @@ public static class Conv
     /// <summary>Player bar, when the song's file has gone missing: the countdown to skipping it, on the Skip button.</summary>
     public static string SkipText(int seconds) => seconds > 0 ? $"Skip ({seconds})" : "Skip";
     public static Microsoft.UI.Xaml.Media.Brush Brush(Windows.UI.Color c) => new Microsoft.UI.Xaml.Media.SolidColorBrush(c);
+    public static string Prefix(string prefix, string text) => prefix + text;
+    /// <summary>A theme preview's backdrop: its mode's page color (seen when it has no photo).</summary>
+    public static Microsoft.UI.Xaml.Media.Brush ModeBrush(AppTheme? mode) => Brush(mode switch
+    {
+        AppTheme.Light => Windows.UI.Color.FromArgb(255, 245, 245, 247),
+        AppTheme.Oled => Windows.UI.Color.FromArgb(255, 0, 0, 0),
+        _ => Windows.UI.Color.FromArgb(255, 36, 36, 40),
+    });
+    /// <summary>The content lines of a theme's mini-window preview, readable on its mode's color.</summary>
+    public static Microsoft.UI.Xaml.Media.Brush ModeLineBrush(AppTheme? mode) =>
+        Brush(mode == AppTheme.Light ? Windows.UI.Color.FromArgb(60, 0, 0, 0) : Windows.UI.Color.FromArgb(70, 255, 255, 255));
+    public static Visibility HideIfSet(object? o) => o == null ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>The accent edge around the item in use; otherwise a faint edge.</summary>
+    public static Microsoft.UI.Xaml.Media.Brush SelectedBorder(bool selected) =>
+        ThemeRes.Brush(selected ? "AccentFillColorDefaultBrush" : "CardStrokeColorDefaultBrush");
     /// <summary>A small preview of an image file (null shows nothing).</summary>
     public static Microsoft.UI.Xaml.Media.ImageSource? Thumbnail(string? path, int width) =>
         path == null ? null : new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(path)) { DecodePixelWidth = width };

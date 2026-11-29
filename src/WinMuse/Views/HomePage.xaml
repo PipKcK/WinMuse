@@ -117,12 +117,12 @@
                         </Button>
                     </StackPanel>
                 </StackPanel>
-                <!-- Appearance: theme, card style and greeting, right from Home. -->
+                <!-- Themes: the themes chosen for Home, with card style and greeting under More options. -->
                 <!-- Drawn by hand (bare template): a circle in the current card style (same brushes as Home's cards), the icon black or
                      white to suit the circle and what shows through it (UpdateAppearanceButton). -->
                 <Button x:Name="AppearanceButton" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-14,-14,0"
                         Width="40" Height="40" Padding="0" BorderThickness="0" Canvas.ZIndex="1"
-                        ToolTipService.ToolTip="Appearance" AutomationProperties.Name="Appearance">
+                        ToolTipService.ToolTip="Themes" AutomationProperties.Name="Themes">
                     <Button.Template>
                         <ControlTemplate TargetType="Button"><ContentPresenter Background="Transparent" /></ControlTemplate>
                     </Button.Template>
@@ -141,7 +141,7 @@
                                     <Setter Property="CornerRadius" Value="14" />
                                 </Style>
                             </Flyout.FlyoutPresenterStyle>
-                            <controls:AppearancePanel />
+                            <controls:ThemesPanel />
                         </Flyout>
                     </Button.Flyout>
                 </Button>

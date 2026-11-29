@@ -37,6 +37,15 @@ public static class Credits
         new("WiX Toolset", "Builds the Windows Installer setup (.msi)", "MS-RL", "https://wixtoolset.org"),
     };
 
+    /// <summary>The download tool on the Download page, and what it bundles (it runs as a separate program).</summary>
+    public static readonly IReadOnlyList<Credit> DownloadTools = new Credit[]
+    {
+        new("mdown", "Downloads songs into your library", null, "https://github.com/PipKcK/mdown"),
+        new("yt-dlp", "Finds and downloads the audio", "The Unlicense (public domain)", "https://github.com/yt-dlp/yt-dlp"),
+        new("FFmpeg and ffprobe (GPL build by yt-dlp/FFmpeg-Builds)", "Converts downloads and embeds cover art", "GPL 3.0", "https://github.com/yt-dlp/FFmpeg-Builds"),
+        new("Deno", "Runs the JavaScript some sites need", "MIT", "https://deno.com"),
+    };
+
     /// <summary>Online services the app asks for song details, covers, photos and lyrics.</summary>
     public static readonly IReadOnlyList<Credit> Services = new Credit[]
     {

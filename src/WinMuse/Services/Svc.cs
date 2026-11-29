@@ -28,6 +28,7 @@ public static class Svc
     public static AutoFixService AutoFix { get; private set; } = null!;
     public static FavoritesService Favorites { get; private set; } = null!;
     public static ContinueListeningService Continue { get; private set; } = null!;
+    public static ThemeLibraryService Themes { get; private set; } = null!;
 
     public static void Create(IUiDispatcher ui, INotifier notifier)
     {
@@ -47,6 +48,7 @@ public static class Svc
         AutoFix = new AutoFixService(Library, Metadata, Lyrics, Settings, Player, ui, notifier);
         Download = new DownloadService(Settings, Library, AutoFix);
         Favorites = new FavoritesService(Settings, Library, notifier);
+        Themes = new ThemeLibraryService(Settings);
         Continue = new ContinueListeningService(Settings, Library, Player);
         Track.CheckedChanged += SelectionService.OnTrackChecked;
     }

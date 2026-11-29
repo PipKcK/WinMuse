@@ -20,10 +20,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly LibraryService _library;
     private readonly PlaybackService _player;
     private readonly AutoFixService _autoFix;
+    private readonly DownloadService _download;
 
-    public SettingsViewModel(SettingsService settings, LibraryService library, PlaybackService player, AutoFixService autoFix)
+    public SettingsViewModel(SettingsService settings, LibraryService library, PlaybackService player, AutoFixService autoFix, DownloadService download)
     {
-        _settings = settings; _library = library; _player = player; _autoFix = autoFix;
+        _settings = settings; _library = library; _player = player; _autoFix = autoFix; _download = download;
         RefreshFolders();
     }
 
@@ -139,12 +140,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsLogoSimple => LogoStyle == AppLogoStyle.Simple;
     public bool IsLogoImage => LogoStyle == AppLogoStyle.Image;
 
-    public int ThemeIndex
-    {
-        get => (int)S.Theme;
-        set => Change(S.Theme, (AppTheme)value, nameof(AppSettings.Theme), s => s.Theme = (AppTheme)value,
-            nameof(IsBackgroundAvailable), nameof(BackgroundDescription), nameof(ShowIntensity), nameof(ShowGradientColors), nameof(ShowImageOptions));
-    }
 
     public int AccentSourceIndex
     {
@@ -289,22 +284,21 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => Change(S.VisualizerStyle, (VisualizerStyle)value, nameof(AppSettings.VisualizerStyle), s => s.VisualizerStyle = (VisualizerStyle)value);
     }
 
-    /// <summary>The Card style box's entries, in order (retired values read as the first).</summary>
-    public static IReadOnlyList<ShelfCardColor> CardColorChoices { get; } = new[]
-    {
-        ShelfCardColor.Neutral, ShelfCardColor.Glass, ShelfCardColor.Smoke, ShelfCardColor.Slate, ShelfCardColor.Elevated, ShelfCardColor.Outline, ShelfCardColor.None,
-    };
+    /// <summary>The Card style box's entries (see <see cref="CardStyles"/>).</summary>
+    public static IReadOnlyList<string> CardStyleNames { get; } = CardStyles.All.Select(c => c.Name).ToArray();
 
     public int CardColorIndex
     {
-        get => Math.Max(0, CardColorChoices.ToList().IndexOf(S.ShelfCardColor));
+        get => CardStyles.IndexOf(S.ShelfCardColor);
         set
         {
-            if (value < 0 || value >= CardColorChoices.Count) return;
-            var choice = CardColorChoices[value];
-            Change(S.ShelfCardColor, choice, nameof(AppSettings.ShelfCardColor), s => s.ShelfCardColor = choice);
+            if (value < 0 || value >= CardStyles.All.Count) return;
+            var choice = CardStyles.All[value].Style;
+            Change(S.ShelfCardColor, choice, nameof(AppSettings.ShelfCardColor), s => s.ShelfCardColor = choice, nameof(CardStyleDescription));
         }
     }
+
+    public string CardStyleDescription => CardStyles.All[CardStyles.IndexOf(S.ShelfCardColor)].Description;
 
     public int PlayingHighlightIndex
     {
@@ -496,6 +490,25 @@ public sealed partial class SettingsViewModel : ObservableObject
         for (int i = 1; i <= 10; i++)
             _library.CreatePlaylist($"Test playlist {i}", "Created for testing.", tracks: tracks.OrderBy(_ => Random.Shared.Next()).Take(20));
         return true;
+    }
+
+    // ---------------- Download tool (Debug) ----------------
+
+    [ObservableProperty] public partial bool IsUpdatingDownloadTool { get; private set; }
+    [ObservableProperty] public partial string DownloadToolStatus { get; private set; } = "Updates the yt-dlp inside mdown, the download tool, to its latest release.";
+
+    /// <summary>Runs <c>mdown --update</c> and shows how it went.</summary>
+    public async Task UpdateDownloadToolAsync()
+    {
+        if (IsUpdatingDownloadTool) return;
+        IsUpdatingDownloadTool = true;
+        DownloadToolStatus = "Updating…";
+        try
+        {
+            var result = await _download.UpdateToolAsync(new Progress<string>(line => DownloadToolStatus = line), CancellationToken.None);
+            DownloadToolStatus = result.Success ? $"Done. {result.Message}" : $"Update failed: {result.Message}";
+        }
+        finally { IsUpdatingDownloadTool = false; }
     }
 
     // ---------------- About ----------------

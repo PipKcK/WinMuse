@@ -16,7 +16,7 @@ public sealed class SettingsService
     private readonly Debouncer _saveDebounce = new(TimeSpan.FromMilliseconds(600));
 
     public AppSettings Current { get; }
-    private const int CurrentVersion = 4;
+    private const int CurrentVersion = 5;
 
     /// <summary>Raised on the calling thread with the name of the setting that changed.</summary>
     public event Action<string>? Changed;
@@ -40,6 +40,7 @@ public sealed class SettingsService
         {
             var music = AppPaths.MusicFolder;
             if (!string.IsNullOrEmpty(music) && Directory.Exists(music)) Current.MusicFolders.Add(music);
+            Current.Theme = WindowsTheme.IsDark() ? AppTheme.Dark : AppTheme.Light;
             Current.SettingsVersion = CurrentVersion;
             Save();
         }
@@ -58,11 +59,22 @@ public sealed class SettingsService
         // so the blur someone picked looks the same after the update.
         if (Current.SettingsVersion < 4)
             Current.WallpaperBlur = WallpaperBlur.AmountFromOldScale(Current.WallpaperBlur);
+        // Version 5: "System default" is gone, so it becomes the mode Windows uses now. API keys are saved encrypted
+        // from now on (the save below writes them so), and the backup copy is refreshed so no plain copy is left.
+        if (Current.SettingsVersion < 5 && Current.Theme == AppTheme.System)
+            Current.Theme = WindowsTheme.IsDark() ? AppTheme.Dark : AppTheme.Light;
         if (Current.SettingsVersion < CurrentVersion)
         {
             Current.SettingsVersion = CurrentVersion;
             Save();
+            RefreshBackup();
         }
+    }
+
+    private void RefreshBackup()
+    {
+        try { if (File.Exists(_path)) File.Copy(_path, _backupPath, true); }
+        catch (Exception ex) { AppPaths.Log("Settings backup failed: " + ex.Message); }
     }
 
     /// <summary>
@@ -108,11 +120,14 @@ public sealed class SettingsService
         return settings != null;
     }
 
-    public void Set(string name, Action<AppSettings> mutate)
+    public void Set(string name, Action<AppSettings> mutate) => Set(new[] { name }, mutate);
+
+    /// <summary>Changes several settings at once (a theme), then says each of them changed.</summary>
+    public void Set(IReadOnlyList<string> names, Action<AppSettings> mutate)
     {
         mutate(Current);
         _saveDebounce.Run(Save);
-        Changed?.Invoke(name);
+        foreach (var name in names) Changed?.Invoke(name);
     }
 
     public void Save()
